@@ -1,0 +1,29 @@
+name: Sync previews
+on:
+  workflow_dispatch:
+  push:
+    paths: ['sites.txt', '.github/workflows/sync.yml']
+  schedule:
+    - cron: '*/15 * * * *'
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Copy listed sites from website-previews
+        run: |
+          git clone --depth 1 https://github.com/mikeliddy11/website-previews.git /tmp/src
+          while read -r s || [ -n "$s" ]; do
+            s=$(echo "$s" | tr -d '\r ')
+            [ -z "$s" ] && continue
+            case "$s" in \#*) continue;; esac
+            [ -d "/tmp/src/$s" ] || { echo "missing $s"; continue; }
+            rm -rf "./$s"; cp -r "/tmp/src/$s" "./$s"
+          done < sites.txt
+          touch .nojekyll
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet || { git commit -m "Sync previews"; git push; }
