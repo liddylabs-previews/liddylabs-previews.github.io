@@ -1,0 +1,2 @@
+# One demo folder per line, copied from website-previews
+marinucci-training
